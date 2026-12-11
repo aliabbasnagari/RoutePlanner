@@ -10,7 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -126,3 +128,10 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+
+# --- route planner -----------------------------------------------------
+# Free routing API
+OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
+HTTP_USER_AGENT = "route-planner-exercise/1.0"
+ROUTING_TIMEOUT_SECONDS = 20
