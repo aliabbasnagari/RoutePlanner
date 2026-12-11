@@ -133,6 +133,8 @@ MAILERS = {
 # --- route planner -----------------------------------------------------
 # Free routing API
 OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
+# Free geocoder, used only as a last resort for free-form addresses.
+NOMINATIM_URL = os.environ.get("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
 HTTP_USER_AGENT = "route-planner-exercise/1.0"
 ROUTING_TIMEOUT_SECONDS = 20
 

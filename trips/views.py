@@ -11,7 +11,7 @@ def _error(message, status):
 
 @require_GET
 def route_plan(request):
-    """GET /api/route/?start=...&finish=...   start/finish: "lat,lon" or "City, ST"."""
+    """GET /api/route/?start=...&finish=...   start/finish: "lat,lon", "City, ST" or a free-form US address."""
     start_q, finish_q = request.GET.get("start"), request.GET.get("finish")
     if not start_q or not finish_q:
         return _error("Both 'start' and 'finish' are required.", 400)
