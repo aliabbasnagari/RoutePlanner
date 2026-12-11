@@ -80,7 +80,6 @@ def nominatim(query: str):
     resp.raise_for_status()
     data = resp.json()
     result = (float(data[0]["lat"]), float(data[0]["lon"]), data[0]["display_name"]) if data else False
-    print(f"test nominatim({query!r}) -> {result}")
     cache.set(ck, result, 24 * 3600)
     return result or None
 
