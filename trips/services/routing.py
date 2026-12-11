@@ -62,7 +62,7 @@ def _build_route(encoded: str, distance_m: float, duration_s: float) -> Route:
     lats, lons = decode_polyline(encoded)
     seg = haversine_miles(lats[:-1], lons[:-1], lats[1:], lons[1:])
     cum = np.concatenate([[0.0], np.cumsum(seg)])
-        total_haversine = cum[-1]
+    total_haversine = cum[-1]
     distance_miles = distance_m / METERS_PER_MILE
     if total_haversine > 0:  # make positions agree with the distance OSRM reports
         cum *= distance_miles / total_haversine
