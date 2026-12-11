@@ -49,7 +49,7 @@ def find_candidates(route: Route, st_lat, st_lon, st_price, max_detour: float):
     return out
 
 
-def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0):
+def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0, stop_penalty=0.0):
     """Cheapest plan (list of Stop); raises NoFeasiblePlan when the tank range can't bridge the gaps."""
     _check_feasible(cands, total_miles, range_miles, start_range_miles)
     goal = math.ceil(total_miles - EPS)  # state index = total miles drivable with fuel bought so far
@@ -70,7 +70,7 @@ def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0):
             per_mile = c.price / mpg
             q = np.arange(lo, hi + 1)
             run = np.minimum.accumulate(w - per_mile * q)
-            buy = run[:-1] + per_mile * q[1:]
+            buy = run[:-1] + per_mile * q[1:] + stop_penalty
             dp[lo + 1 : hi + 1] = np.minimum(w[1:], buy)
 
     if not np.isfinite(dp[goal]):
@@ -86,7 +86,7 @@ def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0):
             continue
         per_mile = c.price / mpg
         qs = np.arange(lo, q)
-        options = w[:i] + per_mile * (q - qs)
+        options = w[:i] + per_mile * (q - qs) + stop_penalty
         k = int(options.argmin())
         if options[k] < w[i] - 1e-9:  # buying here beats arriving already holding this much range
             stops.append(Stop(c, float(q - qs[k])))

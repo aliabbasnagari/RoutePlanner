@@ -36,6 +36,17 @@ class PlannerTests(SimpleTestCase):
         with self.assertRaises(planner.NoFeasiblePlan):
             planner.plan_stops([cand(0, 100, 3.0)], 1000, 500, 500)
 
+    def test_stop_penalty_removes_tiny_stops(self):
+        cands = [cand(0, 100, 3.0), cand(1, 200, 2.99)]
+        with_pen = planner.plan_stops(cands, 600, 500, 500, 10, stop_penalty=10)
+        self.assertEqual(len(with_pen), 1)
+        no_pen = planner.plan_stops(cands, 600, 500, 500, 10, stop_penalty=0)
+        self.assertLessEqual(
+            sum(s.miles_bought * s.candidate.price for s in no_pen),
+            sum(s.miles_bought * s.candidate.price for s in with_pen) + 1e-9,
+        )
+
+
 
 
 class GeoTests(SimpleTestCase):

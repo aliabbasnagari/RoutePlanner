@@ -32,7 +32,7 @@ def route_plan(request):
     index = stations.get_index()
     cands = planner.find_candidates(route, index.lat, index.lon, index.price, settings.MAX_DETOUR_MILES)
     try:
-        stops = planner.plan_stops(cands, route.distance_miles, full_range, full_range, mpg)
+        stops = planner.plan_stops(cands, route.distance_miles, full_range, full_range, mpg, settings.STOP_PENALTY_USD)
     except planner.NoFeasiblePlan as exc:
         return _error(f"Cannot complete this trip within a {full_range}-mile range: {exc}", 422)
 
