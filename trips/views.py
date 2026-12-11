@@ -9,17 +9,38 @@ from .services import geo, planner, routing, stations
 def _error(message, status):
     return JsonResponse({"error": message}, status=status)
 
+def _number(request, name, default, lo, hi):
+    raw = request.GET.get(name)
+    if raw in (None, ""):
+        return default
+    try:
+        val = float(raw)
+    except (TypeError, ValueError):
+        raise ValueError(f"{name} must be a number")
+    if not lo <= val <= hi:
+        raise ValueError(f"{name} must be between {lo} and {hi}")
+    return val
+
 
 @require_GET
 def route_plan(request):
-    """GET /api/route/?start=...&finish=...   start/finish: "lat,lon", "City, ST" or a free-form US address."""
+    """GET /api/route/?start=...&finish=...
+    
+    start / finish: "lat,lon", "City, ST" or a free-form US address.
+    Optional: start_fuel_pct (default 100), max_detour_miles, stop_penalty_usd (0 = pure cheapest fuel).
+    """
+
     start_q, finish_q = request.GET.get("start"), request.GET.get("finish")
     if not start_q or not finish_q:
         return _error("Both 'start' and 'finish' are required.", 400)
+    
     try:
+        start_pct = _number(request, "start_fuel_pct", 100, 0, 100)
+        max_detour = _number(request, "max_detour_miles", settings.MAX_DETOUR_MILES, 0, 50)
+        stop_penalty = _number(request, "stop_penalty_usd", settings.STOP_PENALTY_USD, 0, 1000)
         start = geo.resolve_location(start_q)
         finish = geo.resolve_location(finish_q)
-    except geo.LocationError as exc:
+    except (ValueError, geo.LocationError) as exc:
         return _error(str(exc), 400)
 
     try:
@@ -30,9 +51,10 @@ def route_plan(request):
     full_range = settings.VEHICLE_RANGE_MILES
     mpg = settings.VEHICLE_MPG
     index = stations.get_index()
-    cands = planner.find_candidates(route, index.lat, index.lon, index.price, settings.MAX_DETOUR_MILES)
+    cands = planner.find_candidates(route, index.lat, index.lon, index.price, max_detour)
+
     try:
-        stops = planner.plan_stops(cands, route.distance_miles, full_range, full_range, mpg, settings.STOP_PENALTY_USD)
+        stops = planner.plan_stops(cands, route.distance_miles, full_range, full_range * start_pct / 100, mpg, stop_penalty)
     except planner.NoFeasiblePlan as exc:
         return _error(f"Cannot complete this trip within a {full_range}-mile range: {exc}", 422)
 
@@ -70,7 +92,7 @@ def route_plan(request):
         "vehicle": {
             "max_range_miles": full_range,
             "mpg": mpg,
-            "starting_fuel_gallons": round(full_range / mpg, 1),
+            "starting_fuel_gallons": round(full_range * start_pct / 100 / mpg, 1)
         },
         "fuel_stops": fuel_stops,
         "total_gallons_purchased": round(total_gal, 2),
