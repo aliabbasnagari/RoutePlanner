@@ -11,6 +11,15 @@ US_STATES = set(
     "OR PA RI SC SD TN TX UT VT VA WA WV WI WY".split()
 )
 
+_COORD_RE = re.compile(r"^\s*(-?\d+(?:\.\d+)?)\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*$")
+# USA incl. Alaska/Hawaii, loosely.
+_LAT_RANGE, _LON_RANGE = (17.0, 72.0), (-180.0, -64.0)
+
+
+class LocationError(ValueError):
+    pass
+
+
 
 def norm(s: str) -> str:
     s = s.lower().strip().replace(".", "")
@@ -47,3 +56,22 @@ def lookup_city(city: str, state: str):
     key = (state.strip().upper(), norm(city))
     return gazetteer().get(key) or _bigger_cities().get(key)
 
+
+def resolve_location(text: str):
+    """'lat,lon' | 'City, ST'  ->  (lat, lon, label)."""
+    if not text or not text.strip():
+        raise LocationError("empty location")
+    m = _COORD_RE.match(text)
+    if m:
+        lat, lon = float(m.group(1)), float(m.group(2))
+        if not (_LAT_RANGE[0] <= lat <= _LAT_RANGE[1] and _LON_RANGE[0] <= lon <= _LON_RANGE[1]):
+            raise LocationError(f"coordinates {lat},{lon} are outside the USA")
+        return lat, lon, f"{lat:.5f},{lon:.5f}"
+
+    m = re.match(r"^\s*([^,]+?)\s*,\s*([A-Za-z]{2})(?:\s*,?\s*(?:USA?|United States))?\s*$", text)
+    if m and m.group(2).upper() in US_STATES:
+        hit = lookup_city(m.group(1), m.group(2))
+        if hit:
+            return hit[0], hit[1], f"{hit[2]}, {m.group(2).upper()}"
+
+    raise LocationError(f"could not find a US location for {text!r}")
