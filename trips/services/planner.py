@@ -18,10 +18,10 @@ class Candidate:
     price: float
     detour: float  # miles from the route
 
-    @dataclass
-    class Stop:
-        candidate: Candidate
-        miles_bought: float  # range purchased, in miles of driving
+@dataclass
+class Stop:
+    candidate: Candidate
+    miles_bought: float  # range purchased, in miles of driving
 
 
 
