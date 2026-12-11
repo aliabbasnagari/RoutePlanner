@@ -31,5 +31,19 @@ def gazetteer():
     return index
 
 
+@functools.lru_cache(maxsize=1)
+def _bigger_cities():
+    """geonamescache (offline) - covers consolidated cities the Census 'place' list misses."""
+    import geonamescache
+
+    out = {}
+    for c in sorted(geonamescache.GeonamesCache().get_cities().values(), key=lambda c: c["population"]):
+        if c["countrycode"] == "US":
+            out[(c["admin1code"], norm(c["name"]))] = (c["latitude"], c["longitude"], c["name"])
+    return out
+
+
 def lookup_city(city: str, state: str):
-    return gazetteer().get((state.strip().upper(), norm(city)))
+    key = (state.strip().upper(), norm(city))
+    return gazetteer().get(key) or _bigger_cities().get(key)
+
