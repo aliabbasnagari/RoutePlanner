@@ -5,7 +5,7 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 
 from trips.models import FuelStation
-from trips.services import geo
+from trips.services import geo, stations
 
 
 class Command(BaseCommand):
@@ -77,6 +77,7 @@ class Command(BaseCommand):
 
         FuelStation.objects.all().delete()
         FuelStation.objects.bulk_create(objs, batch_size=500)
+        stations.reset_index()
         self.stdout.write(self.style.SUCCESS(f"Loaded {len(objs)} stations ({len(best)} unique US stops)."))
         if missing:
             self.stdout.write(
