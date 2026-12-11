@@ -1,9 +1,12 @@
 """Driving route via the free public OSRM API."""
+import hashlib
 from dataclasses import dataclass
 
 import numpy as np
 import requests
 from django.conf import settings
+from django.core.cache import cache
+
 
 METERS_PER_MILE = 1609.344
 EARTH_RADIUS_MILES = 3958.7613
@@ -73,7 +76,13 @@ def _build_route(encoded: str, distance_m: float, duration_s: float) -> Route:
 
 
 def fetch_route(start, finish) -> Route:
-    """start/finish are (lat, lon)."""
+    """start/finish are (lat, lon). Cached so repeated requests never re-hit the API."""
+    key = "route:" + hashlib.md5(f"{start[0]:.5f},{start[1]:.5f};{finish[0]:.5f},{finish[1]:.5f}".encode()).hexdigest()
+    route = cache.get(key)
+    if route is not None:
+        return route
+
+    
     url = f"{settings.OSRM_URL}/route/v1/driving/{start[1]:.6f},{start[0]:.6f};{finish[1]:.6f},{finish[0]:.6f}"
     try:
         resp = requests.get(
@@ -88,4 +97,8 @@ def fetch_route(start, finish) -> Route:
     if data.get("code") != "Ok" or not data.get("routes"):
         raise RoutingError(f"no drivable route found ({data.get('code')}: {data.get('message', '')})")
     r = data["routes"][0]
-    return _build_route(r["geometry"], r["distance"], r["duration"])
+
+    route = _build_route(r["geometry"], r["distance"], r["duration"])
+    cache.set(key, route, 6 * 3600)
+    return route
+

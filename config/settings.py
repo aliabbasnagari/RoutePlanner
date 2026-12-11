@@ -135,3 +135,11 @@ MAILERS = {
 OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 HTTP_USER_AGENT = "route-planner-exercise/1.0"
 ROUTING_TIMEOUT_SECONDS = 20
+
+
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
+        "LOCATION": "fuel-route",
+    }
+}
