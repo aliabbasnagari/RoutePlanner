@@ -32,6 +32,11 @@ class PlannerTests(SimpleTestCase):
         stops = planner.plan_stops(cands, 2000, 500, 500, 10)
         self.assertAlmostEqual(sum(s.miles_bought for s in stops), 1500, places=3)
 
+    def test_infeasible_gap(self):
+        with self.assertRaises(planner.NoFeasiblePlan):
+            planner.plan_stops([cand(0, 100, 3.0)], 1000, 500, 500)
+
+
 
 class GeoTests(SimpleTestCase):
     def test_coordinates(self):

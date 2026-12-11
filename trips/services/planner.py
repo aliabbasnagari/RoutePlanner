@@ -51,6 +51,7 @@ def find_candidates(route: Route, st_lat, st_lon, st_price, max_detour: float):
 
 def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0):
     """Cheapest plan (list of Stop); raises NoFeasiblePlan when the tank range can't bridge the gaps."""
+    _check_feasible(cands, total_miles, range_miles, start_range_miles)
     goal = math.ceil(total_miles - EPS)  # state index = total miles drivable with fuel bought so far
     start = min(int(start_range_miles + EPS), goal)
     dp = np.full(goal + 1, np.inf)
@@ -92,3 +93,12 @@ def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0):
             q = int(qs[k])
     stops.reverse()
     return stops
+
+def _check_feasible(cands, total_miles, range_miles, start_range_miles):
+    prev, limit = 0.0, start_range_miles
+    for c in cands:
+        if c.mile - prev > limit + EPS:
+            raise NoFeasiblePlan(f"no fuel station within reach around mile {prev:.0f} (gap of {c.mile - prev:.0f} mi)")
+        prev, limit = c.mile, range_miles
+    if total_miles - prev > limit + EPS:
+        raise NoFeasiblePlan(f"no fuel station within reach of the destination (last stop at mile {prev:.0f})")
