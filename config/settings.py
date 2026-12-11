@@ -137,6 +137,10 @@ OSRM_URL = os.environ.get("OSRM_URL", "https://router.project-osrm.org")
 NOMINATIM_URL = os.environ.get("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
 HTTP_USER_AGENT = "route-planner-exercise/1.0"
 ROUTING_TIMEOUT_SECONDS = 60
+VEHICLE_RANGE_MILES = 500
+VEHICLE_MPG = 10
+MAX_DETOUR_MILES = 10
+
 
 
 CACHES = {
