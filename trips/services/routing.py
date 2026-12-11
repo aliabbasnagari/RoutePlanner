@@ -7,6 +7,7 @@ from django.conf import settings
 
 METERS_PER_MILE = 1609.344
 EARTH_RADIUS_MILES = 3958.7613
+POINT_SPACING_MILES = 0.5
 
 
 class RoutingError(RuntimeError):
@@ -62,7 +63,11 @@ def _build_route(encoded: str, distance_m: float, duration_s: float) -> Route:
     distance_miles = distance_m / METERS_PER_MILE
     if total_haversine > 0:  # make positions agree with the distance OSRM reports
         cum *= distance_miles / total_haversine
-    return Route(lats, lons, cum, distance_miles, duration_s / 3600.0)
+    
+    # Thin the polyline to ~one point per half mile: plenty for matching stations, much cheaper.
+    targets = np.arange(0.0, distance_miles, POINT_SPACING_MILES)
+    keep = np.unique(np.concatenate([np.searchsorted(cum, targets), [len(cum) - 1]]).clip(0, len(cum) - 1))
+    return Route(lats[keep], lons[keep], cum[keep], distance_miles, duration_s / 3600.0)
 
 
 
