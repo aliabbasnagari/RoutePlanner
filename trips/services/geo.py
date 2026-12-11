@@ -13,7 +13,12 @@ US_STATES = set(
 
 
 def norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", s.lower())
+    s = s.lower().strip().replace(".", "")
+    s = re.sub(r"\bst(?=\s)", "saint", s)
+    s = re.sub(r"\bste(?=\s)", "sainte", s)
+    s = re.sub(r"\bft(?=\s)", "fort", s)
+    s = re.sub(r"\bmt(?=\s)", "mount", s)
+    return re.sub(r"[^a-z0-9]", "", s)
 
 
 @functools.lru_cache(maxsize=1)
