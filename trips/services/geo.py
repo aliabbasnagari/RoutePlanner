@@ -36,12 +36,17 @@ def norm(s: str) -> str:
 
 @functools.lru_cache(maxsize=1)
 def gazetteer():
-    """{(STATE, normalised name): (lat, lon, display name)}"""
+    """{(STATE, normalised name): (lat, lon, display name)}; Census data + geocode cache."""
     index = {}
-    with open(DATA_DIR / "us_places.csv", encoding="utf-8", newline="") as f:
-        for r in csv.DictReader(f):
-            index.setdefault((r["state"], norm(r["name"])), (float(r["lat"]), float(r["lon"]), r["name"]))
+    for fname in ("us_places.csv", "geocode_cache.csv"):
+        path = DATA_DIR / fname
+        if not path.exists():
+            continue
+        with open(path, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                index.setdefault((r["state"], norm(r["name"])), (float(r["lat"]), float(r["lon"]), r["name"]))
     return index
+
 
 
 @functools.lru_cache(maxsize=1)
@@ -75,6 +80,7 @@ def nominatim(query: str):
     resp.raise_for_status()
     data = resp.json()
     result = (float(data[0]["lat"]), float(data[0]["lon"]), data[0]["display_name"]) if data else False
+    print(f"test nominatim({query!r}) -> {result}")
     cache.set(ck, result, 24 * 3600)
     return result or None
 
