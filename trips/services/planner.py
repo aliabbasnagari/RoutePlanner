@@ -91,8 +91,12 @@ def plan_stops(cands, total_miles, range_miles, start_range_miles, mpg=10.0, sto
         if options[k] < w[i] - 1e-9:  # buying here beats arriving already holding this much range
             stops.append(Stop(c, float(q - qs[k])))
             q = int(qs[k])
+    
     stops.reverse()
+    if stops:
+        stops[-1].miles_bought -= goal - total_miles
     return stops
+
 
 def _check_feasible(cands, total_miles, range_miles, start_range_miles):
     prev, limit = 0.0, start_range_miles
